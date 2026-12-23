@@ -111,6 +111,14 @@ def run(browser, name, url):
     # computed value of an unguarded calc() containing var(--header).
     stylesheet = loc('link[rel="stylesheet"]')
     css = js("fetch(document.querySelector('link[rel=stylesheet]').href).then(r => r.text())")
+    # Exercise the hosting overlay in CI as well as on the public URL.
+    if not os.getenv('NOVASKILL_URL'):
+        js("""()=>{
+            const badge=document.createElement('div')
+            badge.id='nl-badge-frame'
+            badge.style.cssText='position:fixed;bottom:0;right:0;width:197px;height:64px;z-index:100'
+            document.body.append(badge)
+        }""")
     for mode in ('native', 'no-dvh'):
         if mode == 'no-dvh':
             stylesheet.evaluate('(link) => link.disabled = true')
@@ -145,6 +153,8 @@ def run(browser, name, url):
             fallback.evaluate('(style) => style.remove()')
             stylesheet.evaluate('(link) => link.disabled = false')
 
+    if not os.getenv('NOVASKILL_URL'):
+        js("document.getElementById('nl-badge-frame').remove()")
     resize(360,800)
     click('#menu')
     for w,h in [(800,360),(360,800),(800,360)]:

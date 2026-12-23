@@ -144,13 +144,18 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:940px){
   #menu{display:flex}
   nav{display:none;position:absolute;right:3%;top:100%;background:white;padding:12px;box-shadow:0 8px 24px #19193220;border-radius:12px}
+  /* The Free hosting badge occupies the bottom right corner on short screens. */
+  body:has(> #nl-badge-frame) nav.open{--badge-space:64px}
+  @supports not selector(:has(*)){
+    nav.open{--badge-space:64px}
+  }
   nav.open{
     display:grid;gap:0;grid-auto-rows:max-content;
-    max-height:calc(100vh - var(--header) - 8px);
+    max-height:calc(100vh - var(--header) - 8px - var(--badge-space, 0px));
     overflow-y:auto;overscroll-behavior:contain
   }
   @supports (height: 100dvh){
-    nav.open{max-height:calc(100dvh - var(--header) - 8px)}
+    nav.open{max-height:calc(100dvh - var(--header) - 8px - var(--badge-space, 0px))}
   }
   nav a{line-height:44px;padding:0 20px}
   .cards{grid-template-columns:1fr 1fr}
