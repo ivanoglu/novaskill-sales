@@ -161,6 +161,7 @@ const links = [...byId('links').children];
 function setMenu(open) {
   menu.setAttribute('aria-expanded', open);
   byId('links').classList.toggle('open', open);
+  if (open) links[0].focus({preventScroll: true});
 }
 document.addEventListener('click', event => setMenu(menu.contains(event.target) && menu.ariaExpanded !== 'true'));
 document.addEventListener('keydown', event => {
@@ -169,23 +170,87 @@ document.addEventListener('keydown', event => {
     menu.focus();
   }
 });
-function highlight() {
-  const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
-  let current = atEnd ? links.at(-1) : links.findLast(link =>
-    document.querySelector(link.hash).getBoundingClientRect().top <= 104);
-  if (current?.hash === '#speed' && byId('speed').offsetTop === byId('flow').offsetTop) {
-    current = links[1];
-  }
-  const chosen = links.find(link => link.hash === location.hash);
-  if (current && chosen && document.querySelector(current.hash).offsetTop === document.querySelector(chosen.hash).offsetTop) {
-    current = chosen;
-  }
-  for (const link of links) {
-    if (link === current) link.setAttribute('aria-current','location');
-    else link.removeAttribute('aria-current');
-  }
+
+const sections = links.map(link => document.querySelector(link.hash));
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let selected = null;
+let pulse;
+let activeIndex;
+
+function activate(index) {
+  if (index === activeIndex) return;
+  links[activeIndex]?.removeAttribute('aria-current');
+  links[index].setAttribute('aria-current', 'location');
+  activeIndex = index;
 }
-window.addEventListener('scroll', highlight, {passive:true});
-window.addEventListener('resize', highlight);
-window.addEventListener('hashchange', highlight);
-highlight();
+
+function position(section) {
+  if (section === sections[0]) return 0;
+  const offset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+  const maxScroll = document.documentElement.scrollHeight - innerHeight;
+  return Math.max(0, Math.min(section.offsetTop - offset, maxScroll));
+}
+
+function navigate(index) {
+  const section = sections[index];
+  selected = index;
+  activate(index);
+  setMenu(false);
+  section.tabIndex = -1;
+  section.focus({preventScroll: true});
+  pulse?.cancel();
+  const glow = '0 0 0 2px var(--v), 0 0 0 6px var(--lav)';
+  const frames = reducedMotion.matches ? [{boxShadow: glow}, {boxShadow: glow}] :
+    [{offset: 0}, {boxShadow: glow, offset: .16}, {boxShadow: glow, offset: .68}, {offset: 1}];
+  pulse = section.animate(frames, {duration: 1800, easing: 'ease-in-out'});
+  window.scrollTo({top: position(section), behavior: reducedMotion.matches ? 'instant' : 'smooth'});
+}
+
+// A single scroll position can represent several targets in a row or near the footer.
+function highlight() {
+  if (selected !== null) return;
+  let index = 0;
+  sections.forEach((section, i) => {
+    if (i && section.offsetTop !== sections[i-1].offsetTop && position(section) <= scrollY + 2) {
+      index = i;
+    }
+  });
+  activate(index);
+}
+
+function releaseSelection() {
+  selected = null;
+  pulse?.cancel();
+}
+for (const event of ['wheel', 'touchmove', 'pointerdown']) {
+  window.addEventListener(event, releaseSelection, {passive: true});
+}
+window.addEventListener('keydown', event => {
+  if (event.target === slider || dialog.open) return;
+  if (['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(event.key)) {
+    releaseSelection();
+  }
+});
+
+history.scrollRestoration = 'manual';
+function restoreSection() {
+  const index = links.findIndex(link => link.hash === location.hash);
+  navigate(Math.max(0, index));
+}
+for (const link of [...links, document.querySelector('.logo')]) {
+  link.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+    event.preventDefault();
+    if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+    restoreSection();
+  });
+}
+window.addEventListener('popstate', restoreSection);
+window.addEventListener('scroll', highlight, {passive: true});
+window.addEventListener('resize', () => {
+  if (selected !== null) {
+    window.scrollTo({top: position(sections[selected]), behavior: 'instant'});
+  } else highlight();
+});
+if (location.hash) restoreSection();
+else highlight();
