@@ -147,8 +147,10 @@ body:has(dialog[open]){overflow:hidden}
   nav.open{
     display:grid;gap:0;grid-auto-rows:max-content;
     max-height:calc(100vh - var(--header) - 8px);
-    max-height:calc(100dvh - var(--header) - 8px);
     overflow-y:auto;overscroll-behavior:contain
+  }
+  @supports (height: 100dvh){
+    nav.open{max-height:calc(100dvh - var(--header) - 8px)}
   }
   nav a{line-height:44px;padding:0 20px}
   .cards{grid-template-columns:1fr 1fr}

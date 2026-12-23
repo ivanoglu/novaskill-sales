@@ -7,7 +7,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-OUT = Path(tempfile.gettempdir()) / 'NovaSkill-v4' / 'results'
+OUT = Path(tempfile.gettempdir()) / 'NovaSkill-v5' / 'results'
 OUT.mkdir(exist_ok=True, parents=True)
 SIZES = [
     (320,568),(360,800),(375,667),(390,844),(393,852),(412,915),(430,932),
@@ -93,9 +93,6 @@ def run(browser, name, url):
                   return r.top>=document.querySelector('header').offsetHeight-1 && r.bottom<=innerHeight &&
                     r.height>0 && nav.scrollWidth<=nav.clientWidth
                 }"""))
-                if w==800 and target=='peak' and name=='chromium':
-                    loc('nav a').last.scroll_into_view_if_needed()
-                    page.screenshot(path=OUT/'menu-800.png')
             click(f'nav a[href="#{target}"]')
             check((w,target),valid(target))
         click('.logo')
@@ -107,6 +104,44 @@ def run(browser, name, url):
         key('Escape')
         check((w,'escape'),not loc('dialog').is_visible())
         print(name,w,h,'failures',len(failures)-before,flush=True)
+
+    # An unknown unit makes @supports false and reproduces the invalid
+    # computed value of an unguarded calc() containing var(--header).
+    stylesheet = loc('link[rel="stylesheet"]')
+    css = Path('styles.css').read_text(encoding='utf-8')
+    for mode in ('native', 'no-dvh'):
+        if mode == 'no-dvh':
+            stylesheet.evaluate('(link) => link.disabled = true')
+            fallback = page.add_style_tag(content=css.replace('dvh', 'unsupportedvh'))
+        for w,h in SIZES[7:13]:
+            resize(w,h)
+            click('.logo')
+            click('#menu')
+            metrics = loc('nav').evaluate('''nav => {
+                const before = nav.scrollTop;
+                nav.scrollTop = nav.scrollHeight;
+                const last = nav.lastElementChild.getBoundingClientRect();
+                const box = nav.getBoundingClientRect();
+                const x = last.left + last.width / 2, y = last.top + last.height / 2;
+                return {
+                    x, y, fitted: box.bottom <= innerHeight && last.bottom <= box.bottom &&
+                        last.top >= box.top && getComputedStyle(nav).maxHeight !== 'none',
+                    scrolled: nav.scrollHeight <= nav.clientHeight || nav.scrollTop > before,
+                    hit: document.elementFromPoint(x,y) === nav.lastElementChild
+                };
+            }''')
+            check((mode,w,'fit'),metrics['fitted'])
+            check((mode,w,'inner scroll'),metrics['scrolled'])
+            if w==800 and name=='chromium':
+                page.screenshot(path=OUT/f'menu-800-{mode}.png')
+            # Click the visible coordinates without Playwright auto-scrolling.
+            page.mouse.click(metrics['x'],metrics['y'])
+            check((mode,w,'peak'),metrics['hit'] and valid('peak'))
+            if loc('nav.open').count():
+                key('Escape')
+        if mode == 'no-dvh':
+            fallback.evaluate('(style) => style.remove()')
+            stylesheet.evaluate('(link) => link.disabled = false')
 
     resize(360,800)
     click('#menu')
@@ -234,7 +269,7 @@ if __name__=='__main__':
         for engine in sys.argv[1:] or ['chromium']:
             instance=getattr(pw,engine).launch()
             try:
-                ok &= run(instance,engine,f'http://127.0.0.1:{server.server_port}/?v=4')
+                ok &= run(instance,engine,f'http://127.0.0.1:{server.server_port}/?v=5')
             finally:
                 instance.close()
         server.shutdown()
