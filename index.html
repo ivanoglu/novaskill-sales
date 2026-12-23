@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NovaSkill — Аналитика продаж</title>
+<link rel="stylesheet" href="styles.css">
+<header>
+<nav>
+<strong class="logo">
+<svg width="32" height="32" viewBox="0 0 32 32">
+<rect width="32" height="32" rx="9" fill="#6845ee"/>
+<path d="M8 24V8l16 16V8" fill="none" stroke="white" stroke-width="4" stroke-linejoin="round"/>
+</svg>NovaSkill</strong>
+<div>
+<a href="#flow">Поток</a>
+<a href="#speed">Скорость ответа</a>
+<a href="#funnel">Воронка</a>
+<a href="#team">Команда</a>
+<a href="#calc">Расчёт штата</a>
+</div>
+<small>Июнь — август 2026</small>
+</nav>
+</header>
+<main>
+<section class="hero wide">
+<img src="assets/chart.svg" alt="">
+<article>
+<div class="label">АНАЛИТИКА ПРОДАЖ</div>
+<h1>Свой отдел продаж стоит<br>запустить поэтапно</h1>
+<p>За лето поток горячих заявок удвоился. Только 6% получают ответ за 15 минут. Для обычного дня нужно <b>7 менеджеров в смене</b>, при графике 5/2 — <b>10 в штате</b> и ещё 2 в резерве.</p>
+<button class="primary" onclick="document.querySelector('dialog').showModal()">Показать рекомендацию <span>↗</span>
+</button>
+</article>
+</section>
+<section id="flow">
+<div class="row">
+<h2>Поток обращений</h2>
+<div class="tabs" id="months">
+<button>Июнь</button>
+<button>Июль</button>
+<button>Август</button>
+</div>
+</div>
+<div class="stats" aria-live="polite">
+<div>
+<small>
+<i>
+</i>Тёплые в день</small>
+<b id="warm">
+</b>
+</div>
+<div>
+<small>
+<i class="hot">
+</i>Горячие в день</small>
+<b id="hot">
+</b>
+</div>
+</div>
+<div class="plot" id="plot">
+</div>
+<p class="note" id="ratio">
+</p>
+</section>
+<section id="speed">
+<h2>Скорость ответа</h2>
+<div class="evening">
+<div class="ring">64%</div>
+<div>
+<h3>18:30 — 22:30</h3>
+<p>За четыре вечерних часа приходит почти две трети контактов.</p>
+</div>
+</div>
+<div class="row line">Медиана первого касания<b>8 ч 40 мин</b>
+</div>
+<div class="row line">Ответ за 15 минут<b>6%</b>
+</div>
+<div class="row line">Ответ за 3 рабочих часа<b>34%</b>
+</div>
+<p class="note">На 65% сообщений сначала отвечает только автоматика. Менеджер подключается позже или не подключается вовсе.</p>
+</section>
+<section id="funnel">
+<div class="row">
+<h2>Воронка продаж</h2>
+<div class="tabs" id="leads">
+<button>Тёплые</button>
+<button>Горячие</button>
+</div>
+</div>
+<p id="base">
+</p>
+<div id="bars" aria-live="polite">
+</div>
+<p class="note">Из 100 горячих заявок полностью оплачивают 43, из 100 тёплых контактов — 7. Вечером горячие заявки стоит брать первыми.</p>
+</section>
+<section id="team">
+<h2>Команда подрядчика</h2>
+<div class="stats">
+<div>
+<small>В штате</small>
+<b>12</b>
+</div>
+<div>
+<small>В смене в среднем</small>
+<b>9,2</b>
+</div>
+</div>
+<div class="row line">Попытки звонка<b>96</b>
+</div>
+<div class="row line">Сообщения<b>118</b>
+</div>
+<div class="row line">Телефон с учётом гудков<b>128 мин</b>
+</div>
+<div class="row line">Активность<b>6,2 ч</b>
+</div>
+<small>На одного менеджера в день. Время на телефоне отдельно не прибавляем.</small>
+</section>
+<section id="calc" class="wide">
+<div class="row">
+<h2>Сколько нужно менеджеров?</h2>
+<b id="status" aria-live="polite">
+</b>
+</div>
+<div class="grid">
+<div>
+<label class="row" for="count">Менеджеров в смене <b class="big" id="num">
+</b>
+</label>
+<input id="count" type="range" min="4" max="14" value="7">
+<div class="row">
+<small>4 человека</small>
+<small>14 человек</small>
+</div>
+<div class="stats" aria-live="polite">
+<div>
+<small>На человека</small>
+<b id="load">
+</b>
+</div>
+<div>
+<small>Загрузка</small>
+<b id="percent">
+</b>
+</div>
+</div>
+<p id="gap">
+</p>
+</div>
+<div>
+<div class="row">Резерв к штату 5/2<div class="tabs" id="reserve">
+<button>10%</button>
+<button>20%</button>
+<button>30%</button>
+</div>
+</div>
+<div class="stats">
+<div>
+<small>Штат 6/1</small>
+<b id="six">
+</b>
+</div>
+<div>
+<small>Штат 5/2</small>
+<b id="five">
+</b>
+</div>
+<div>
+<small>С резервом</small>
+<b id="total">
+</b>
+</div>
+</div>
+<p class="note">Резерв на отпуска, болезни и усиление смен — сценарное допущение. Базовый расчёт для обычного дня не зависит от выбранного месяца.</p>
+</div>
+</div>
+<details>
+<summary>Как рассчитан штат</summary>
+<p>48 часов полезной работы в день ÷ 7 часов на человека ≈ 6,86. Округляем вверх до 7. Меньше — дефицит, 7 — баланс, больше — резерв. За неделю нужно 7 × 7 = 49 смен. Для графика 6/1 это 49 ÷ 6 ≈ 8,17 → 9 человек, для 5/2 — 49 ÷ 5 = 9,8 → 10. Умножаем штат 5/2 на коэффициент резерва и округляем вверх. Добавка не устраняет дефицит, пока в смене меньше семи.</p>
+</details>
+</section>
+<section class="wide">
+<h2>На два дня запуска сохраняем подрядчика</h2>
+<div class="stats">
+<div>
+<small>Контактов в среднем за день запуска</small>
+<b>420</b>
+</div>
+<div>
+<small>Максимум контактов за день</small>
+<b>690</b>
+</div>
+<div>
+<small>Пик горячих заявок за день</small>
+<b>86</b>
+</div>
+</div>
+<p>В среднем запуск даёт в 2,4 раза больше контактов, чем обычный августовский день. Двух резервных сотрудников может не хватить. Для точного расчёта нужны почасовой поток и время обработки заявки.</p>
+</section>
+<footer>NovaSkill · Учебные данные за июнь — август 2026 · CRM, телефония и платформа курса</footer>
+</main>
+<dialog aria-labelledby="title">
+<h2 id="title">Начать с вечерней смены</h2>
+<p>
+<b>1. Провести пилот.</b> Передать своей команде часть заявок с 18:30 до 22:30. Сопоставимые заявки распределять между ней и подрядчиком случайно, отдельно для каждого типа.</p>
+<p>
+<b>2. Сравнить результаты.</b> Через 14 дней после последней заявки проверить долю ответов менеджера за 15 минут, медиану ожидания, полные оплаты и затраты на оплатившего клиента.</p>
+<p>
+<b>3. Расширять при успехе.</b> Если ответ ускорится без снижения конверсии и роста затрат на клиента, перейти к 7 менеджерам в смене ежедневно. При 5/2 это 10 человек плюс 2 при резерве 20%.</p>
+<p>У подрядчика уже 9,2 человека в смене. Сначала проверим расписание и передачу диалогов от автоматики. Данных для вывода об экономии пока нет.</p>
+<form method="dialog">
+<button class="primary">Закрыть</button>
+</form>
+</dialog>
+<script src="app.js">
+</script>
+</html>
