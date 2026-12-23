@@ -45,7 +45,7 @@ def validate():
     assert doc.resources == set(PUBLIC) - {"index.html", "assets/OFL.txt"}, "Review public assets"
     for filename in PUBLIC:
         file = Path(filename)
-        assert not file.is_symlink() and file.resolve().is_relative_to(Path.cwd())
+        assert not file.is_symlink() and file.resolve().is_relative_to(Path.cwd().resolve())
         if file.suffix not in (".ttf", ".txt"):
             content = file.read_text(encoding="utf-8")
             if re.search(r"(?i)private key|gh[pousr]_|github_pat_|bearer\s+|[\w.+-]+@[\w.-]+\.\w+|(?:token|password|secret)\s*[:=]|[a-z]:[\\/]Users[\\/]", content):
