@@ -31,12 +31,19 @@ function staffing(size, reserve) {
 }
 
 const byId = id => document.getElementById(id);
+function restartAnimation(element, name) {
+  element.classList.remove(name);
+  // Flush the old animation so repeated selections also restart the effect.
+  void element.offsetWidth;
+  element.classList.add(name);
+}
+
 function put(id, value) {
   const element = byId(id);
   if (element.textContent === String(value)) return;
   element.textContent = value;
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    element.animate([{opacity: .55}, {opacity: 1}], 200);
+    restartAnimation(element, 'value-change');
   }
 }
 function toggleGroup(id, initial, render) {
@@ -53,7 +60,7 @@ function toggleGroup(id, initial, render) {
 function buildCharts() {
   for (const [key, name] of Object.entries(series)) {
     const limit = key === 'warm' ? 200 : 20;
-    put(key + 'Growth', growth(traffic.at(-1)[key], traffic[0][key]));
+    put(key + 'Growth', growth(traffic[traffic.length - 1][key], traffic[0][key]));
     const columns = traffic.map(({month, warm, hot}, i) => {
       const value = traffic[i][key];
       const tip = month + ' · ' + warm + ' тёплых · ' + hot + ' горячих';
@@ -110,7 +117,7 @@ function renderFunnel(type) {
     ${rows}<p>Больше всего потерь на переходе «${steps[worst]}» → «${steps[worst+1]}» — ${losses[worst]} из ${values[worst]}.</p>`;
 }
 toggleGroup('leads', 0, renderFunnel);
-put('factor', format(funnels[1].at(-1) / funnels[0].at(-1), 2));
+put('factor', format(funnels[1][steps.length - 1] / funnels[0][steps.length - 1], 2));
 
 const slider = byId('count');
 let reserveIndex;
@@ -161,11 +168,21 @@ const links = [...byId('links').children];
 function setMenu(open) {
   menu.setAttribute('aria-expanded', open);
   byId('links').classList.toggle('open', open);
-  if (open) links[0].focus({preventScroll: true});
+  if (open) {
+    byId('links').scrollTop = 0;
+    links[0].focus({preventScroll: true});
+  }
 }
-document.addEventListener('click', event => setMenu(menu.contains(event.target) && menu.ariaExpanded !== 'true'));
+document.addEventListener('click', event => setMenu(menu.contains(event.target) && menu.getAttribute('aria-expanded') !== 'true'));
+byId('links').addEventListener('keydown', event => {
+  const index = links.indexOf(event.target);
+  if (index < 0 || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+  event.preventDefault();
+  const next = index + (event.key === 'ArrowDown' ? 1 : -1);
+  links[(next + links.length) % links.length].focus();
+});
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && menu.ariaExpanded === 'true') {
+  if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
     setMenu(false);
     menu.focus();
   }
@@ -174,7 +191,11 @@ document.addEventListener('keydown', event => {
 const sections = links.map(link => document.querySelector(link.hash));
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let selected = null;
-let pulse;
+let highlighted;
+function clearHighlight() {
+  if (highlighted) highlighted.classList.remove('section-highlight');
+  highlighted = null;
+}
 let activeIndex;
 
 function activate(index) {
@@ -198,12 +219,10 @@ function navigate(index) {
   setMenu(false);
   section.tabIndex = -1;
   section.focus({preventScroll: true});
-  pulse?.cancel();
-  const glow = '0 0 0 2px var(--v), 0 0 0 6px var(--lav)';
-  const frames = reducedMotion.matches ? [{boxShadow: glow}, {boxShadow: glow}] :
-    [{offset: 0}, {boxShadow: glow, offset: .16}, {boxShadow: glow, offset: .68}, {offset: 1}];
-  pulse = section.animate(frames, {duration: 1800, easing: 'ease-in-out'});
-  window.scrollTo({top: position(section), behavior: reducedMotion.matches ? 'instant' : 'smooth'});
+  clearHighlight();
+  highlighted = section;
+  restartAnimation(section, 'section-highlight');
+  window.scrollTo({top: position(section), behavior: reducedMotion.matches ? 'auto' : 'smooth'});
 }
 
 // A single scroll position can represent several targets in a row or near the footer.
@@ -220,13 +239,13 @@ function highlight() {
 
 function releaseSelection() {
   selected = null;
-  pulse?.cancel();
+  clearHighlight();
 }
 for (const event of ['wheel', 'touchmove', 'pointerdown']) {
   window.addEventListener(event, releaseSelection, {passive: true});
 }
 window.addEventListener('keydown', event => {
-  if (event.target === slider || dialog.open) return;
+  if (event.defaultPrevented || event.target === slider || dialog.open) return;
   if (['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(event.key)) {
     releaseSelection();
   }
@@ -248,9 +267,15 @@ for (const link of [...links, document.querySelector('.logo')]) {
 window.addEventListener('popstate', restoreSection);
 window.addEventListener('scroll', highlight, {passive: true});
 window.addEventListener('resize', () => {
+  if (menu.offsetWidth === 0) setMenu(false);
   if (selected !== null) {
-    window.scrollTo({top: position(sections[selected]), behavior: 'instant'});
+    window.scrollTo({top: position(sections[selected]), behavior: 'auto'});
   } else highlight();
 });
-if (location.hash) restoreSection();
+if (location.hash) {
+  restoreSection();
+  document.fonts.ready.then(() => {
+    if (selected !== null) window.scrollTo({top: position(sections[selected]), behavior: 'auto'});
+  });
+}
 else highlight();

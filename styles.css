@@ -3,8 +3,8 @@
 :root{
   --ink:#191932;--muted:#5e647b;--line:#e4e6f0;--bg:#f6f7fb;
   --v:#6442e7;--lav:#f1eeff;--green:#087550;--orange:#a2490a;--red:#c12838;
-  --radius:16px;--pad:24px;--gap:20px;--shadow:0 2px 6px #23234706,0 1px 2px #23234705;
-  scroll-behavior:smooth;scroll-padding-top:88px
+  --header:68px;--radius:16px;--pad:24px;--gap:20px;--shadow:0 2px 6px #23234706,0 1px 2px #23234705;
+  scroll-padding-top:88px
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,Arial,sans-serif;font-variant-numeric:tabular-nums}
@@ -12,7 +12,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,Arial,
 .row,.inline,.logo,nav,button,article div,.evening,.tabs{display:flex;align-items:center;gap:8px}
 .row{justify-content:space-between;flex-wrap:wrap}
 header{background:white;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-header .row{height:68px}
+header .row{height:var(--header)}
 a{color:inherit;text-decoration:none;font-weight:bold}
 .logo{font-size:23px;letter-spacing:-1px}
 nav{gap:24px;font-size:14px;color:var(--muted)}
@@ -79,8 +79,8 @@ i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(-
 #flow .note,#speed .note{margin-top:auto}
 .warn{color:#87400b;background:#fff3e6}
 .evening{gap:20px}
-.ring{display:grid;place-items:center;flex:none;width:108px;aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--v) 64%,#dcd6fc 64%)}
-.ring b{background:white;border-radius:50%;width:76%;aspect-ratio:1;display:grid;place-items:center;font-size:24px}
+.ring{display:grid;place-items:center;flex:none;width:108px;height:108px;border-radius:50%;background:conic-gradient(var(--v) 64%,#dcd6fc 64%)}
+.ring b{background:white;border-radius:50%;width:76%;height:76%;display:grid;place-items:center;font-size:24px}
 #estimate{font-weight:bold;color:var(--v);font-size:14px}
 .red{color:var(--red);font-weight:bold}
 .track{height:8px;border-radius:8px;background:#eceef6}
@@ -93,7 +93,7 @@ i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(-
 .stage div:not(.shape){font-weight:bold;font-size:16px}
 .headings{min-height:44px;color:var(--muted);font-size:13px}
 .headings span{text-align:center}
-.shape{height:56px;background:color-mix(in srgb,var(--v),white calc(var(--step)*16%));clip-path:polygon(var(--top) 0,calc(100% - var(--top)) 0,calc(100% - var(--bottom)) 100%,var(--bottom) 100%);transition:clip-path .3s}
+.shape{height:56px;background:var(--v);background:color-mix(in srgb,var(--v),white calc(var(--step)*16%));clip-path:polygon(var(--top) 0,calc(100% - var(--top)) 0,calc(100% - var(--bottom)) 100%,var(--bottom) 100%);transition:clip-path .3s}
 .split{gap:40px}
 .metrics{color:var(--muted);font-size:14px;margin-bottom:16px}
 .metrics strong{color:var(--ink);font-size:26px;margin-top:0}
@@ -127,7 +127,7 @@ ol{list-style:none;padding:0;counter-reset:step}
 li{display:flex;gap:12px;align-items:baseline;margin-bottom:12px}
 li:before{counter-increment:step;content:counter(step);color:var(--v);background:var(--lav);font-weight:bold;flex:none;width:28px;line-height:28px;text-align:center;border-radius:50%}
 footer{text-align:center;padding:24px}
-dialog{padding:0;width:min(560px,94%);color:inherit;max-height:90dvh}
+dialog{padding:0;width:min(560px,94%);color:inherit;max-height:90vh;max-height:90dvh}
 dialog>div{padding:var(--pad)}
 dialog h3,dialog h2{margin-top:16px}
 dialog::backdrop{background:#14122d80;backdrop-filter:blur(4px)}
@@ -144,7 +144,12 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:940px){
   #menu{display:flex}
   nav{display:none;position:absolute;right:3%;top:100%;background:white;padding:12px;box-shadow:0 8px 24px #19193220;border-radius:12px}
-  nav.open{display:grid;gap:0}
+  nav.open{
+    display:grid;gap:0;grid-auto-rows:max-content;
+    max-height:calc(100vh - var(--header) - 8px);
+    max-height:calc(100dvh - var(--header) - 8px);
+    overflow-y:auto;overscroll-behavior:contain
+  }
   nav a{line-height:44px;padding:0 20px}
   .cards{grid-template-columns:1fr 1fr}
   .split{grid-template-columns:1fr;gap:20px}
@@ -154,7 +159,7 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:700px){
   :root{--pad:16px;--gap:12px;--radius:12px;scroll-padding-top:76px}
   .wrap{width:calc(100% - 24px)}
-  header .row{height:60px}
+  :root{--header:60px}
   main{padding-top:20px}
   .logo{font-size:19px}
   .meta{letter-spacing:0;font-size:12px}
@@ -183,7 +188,7 @@ body:has(dialog[open]){overflow:hidden}
   .tip{width:136px}
   .plot button:nth-of-type(2) .tip{width:124px}
   .deltas{min-height:54px}
-  .ring{width:84px}
+  .ring{width:84px;height:84px}
   .ring b{font-size:20px}
   .evening{gap:12px}
   .stage{grid-template-columns:repeat(4,1fr);gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
@@ -198,7 +203,25 @@ body:has(dialog[open]){overflow:hidden}
   #reserve{margin:4px 0}
   #peaks .row{font-size:14px}
 }
+@keyframes value-change{
+  from{opacity:.55}
+  to{opacity:1}
+}
+@keyframes section-highlight{
+  0%,100%{box-shadow:var(--shadow)}
+  16%,68%{box-shadow:var(--glow)}
+}
+@keyframes static-highlight{
+  from,to{box-shadow:var(--glow)}
+}
+.value-change{animation:value-change .2s}
+.section-highlight{
+  --glow:0 0 0 2px var(--v),0 0 0 6px var(--lav);
+  animation:section-highlight 1.8s ease-in-out
+}
 @media(prefers-reduced-motion:reduce){
+  .value-change{animation:none}
+  .section-highlight{animation-name:static-highlight}
   :root{scroll-behavior:auto}
   *{transition:none!important}
 }
