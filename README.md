@@ -42,3 +42,38 @@ python -m http.server 5500 --bind 127.0.0.1
 - .vscode/launch.json — запуск статической страницы в браузере.
 
 Изменения локальной копии не публикуются автоматически.
+
+## Публикация на Netlify
+
+- Домен проекта — https://novaskill-sales-158.netlify.app
+- [Панель проекта](https://app.netlify.com/projects/novaskill-sales-158) · тариф Free.
+- Рабочая ветка и production branch — `feature/novaskill-v2`. Ветка main в выпуске не участвует.
+- GitHub передаёт событие push в Netlify. Для чтения кода используется ключ репозитория без прав записи.
+- Netlify читает netlify.toml и запускает `bash tests/netlify.sh`. В свежий каталог dist попадают только файлы из списка PUBLIC в tests/site.py. Корень репозитория, служебные документы и тесты не публикуются.
+- Перед выпуском на собранном сайте запускаются обязательные проверки Chromium. Ненулевой код завершения прерывает сборку. Действующая публикация остаётся доступной.
+- Для отсутствующих путей используется штатный ответ 404. При обновлении файлов учитывайте кеширование в netlify.toml.
+
+### Проверка и обновление
+
+В корне репозитория с Python 3.12 или новее выполните команды PowerShell.
+
+```powershell
+python -m pip install playwright==1.66.1
+python -m playwright install chromium firefox webkit
+python tests/regression.py chromium firefox webkit
+```
+
+Исправьте ошибки до отправки изменений. Проверьте git diff и текущую ветку, добавьте только нужные файлы в коммит, выполните commit и `git push origin feature/novaskill-v2`. В разделе Deploys сравните SHA последнего успешного production deploy с `git rev-parse HEAD`. Для проверки сайта без авторизации выполните команды из той же версии репозитория.
+
+```powershell
+$env:NOVASKILL_URL='https://novaskill-sales-158.netlify.app'
+python tests/site.py verify $env:NOVASKILL_URL
+python tests/regression.py chromium firefox webkit
+Remove-Item Env:NOVASKILL_URL
+```
+
+### Откат и лимиты
+
+Откройте Deploys, выберите сохранённый успешный выпуск и нажмите Publish Deploy. Проверьте сайт. До следующего push отмените проблемный коммит через git revert в рабочей ветке, повторите тесты и отправьте исправление. Следующая успешная публикация заменит откат.
+
+На Free расходуются включённые кредиты на публикации, запросы и трафик. Следите за Usage & billing. При исчерпании лимита работа сайта может быть приостановлена до следующего периода. Не подключайте автопополнение или платные опции.

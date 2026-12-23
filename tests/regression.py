@@ -1,5 +1,7 @@
 """Run from the repository root: python tests/regression.py chromium firefox webkit"""
+import os
 import sys
+from functools import partial
 import tempfile
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -25,7 +27,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 def run(browser, name, url):
     page = browser.new_page(reduced_motion='reduce')
-    page.set_default_timeout(3000)
+    page.set_default_timeout(10000 if os.getenv('NOVASKILL_URL') else 3000)
     errors = []
     failures = []
     count = 0
@@ -108,7 +110,7 @@ def run(browser, name, url):
     # An unknown unit makes @supports false and reproduces the invalid
     # computed value of an unguarded calc() containing var(--header).
     stylesheet = loc('link[rel="stylesheet"]')
-    css = Path('styles.css').read_text(encoding='utf-8')
+    css = js("fetch(document.querySelector('link[rel=stylesheet]').href).then(r => r.text())")
     for mode in ('native', 'no-dvh'):
         if mode == 'no-dvh':
             stylesheet.evaluate('(link) => link.disabled = true')
@@ -263,14 +265,22 @@ def run(browser, name, url):
 
 
 if __name__=='__main__':
-    with ThreadingHTTPServer(('127.0.0.1',0),QuietHandler) as server, sync_playwright() as pw:
-        threading.Thread(target=server.serve_forever,daemon=True).start()
+    url = os.getenv('NOVASKILL_URL', '').rstrip('/')
+    handler = partial(QuietHandler, directory=os.getenv('NOVASKILL_ROOT', '.'))
+    with ThreadingHTTPServer(('127.0.0.1',0),handler) as server, sync_playwright() as pw:
+        if not url:
+            threading.Thread(target=server.serve_forever,daemon=True).start()
+            url = f'http://127.0.0.1:{server.server_port}'
         ok=True
         for engine in sys.argv[1:] or ['chromium']:
-            instance=getattr(pw,engine).launch()
+            if engine in ('chrome','msedge'):
+                instance = pw.chromium.launch(channel=engine)
+            else:
+                instance = getattr(pw,engine).launch()
             try:
-                ok &= run(instance,engine,f'http://127.0.0.1:{server.server_port}/?v=5')
+                ok &= run(instance,engine,url+'/?v=5')
             finally:
                 instance.close()
-        server.shutdown()
+        if not os.getenv('NOVASKILL_URL'):
+            server.shutdown()
         sys.exit(0 if ok else 1)
